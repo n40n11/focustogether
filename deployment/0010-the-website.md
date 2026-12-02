@@ -5,7 +5,7 @@
 
 **What this update brings:**
 
-- a one-page website at <https://n40tech.github.io/focustogether/>, in
+- a one-page website at <https://n40n11.github.io/focustogether/>, in
   `site/`. You start in the car park and find the office door (a Vegas arrow
   helps, and gets crosser the longer you don't). Then you pick a desk, hit the
   buzzer, and land in the garden, where a "join us" button dodges you twice
