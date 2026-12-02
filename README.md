@@ -12,13 +12,13 @@
 
 <p align="center">
   <a href="https://focustogether.expo.app">Play it</a> ·
-  <a href="https://n40tech.github.io/focustogether/">Website</a> ·
+  <a href="https://n40n11.github.io/focustogether/">Website</a> ·
   <a href="docs/PLAN.md">Game plan</a> ·
   <a href="deployment/0001-setup-and-launch.md">Run your own</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/n40tech/focustogether/actions/workflows/ci.yml"><img src="https://github.com/n40tech/focustogether/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://github.com/n40n11/focustogether/actions/workflows/ci.yml"><img src="https://github.com/n40n11/focustogether/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
   <img src="https://img.shields.io/badge/status-invite--only%20beta-7a9a7e" alt="Status: invite-only beta">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
