@@ -678,6 +678,7 @@ deployment/               numbered runbooks for setting up and shipping each upd
 | `emails` | player → email, for news; readable only by its owner (0017) |
 | `birthdays` | player → date of birth; readable by nobody, only `under_18` reaches the app (0021) |
 | `invites` | + `session`: the session it asks you to join (0017) |
+| `profiles` | + `seat_col`, `seat_row`, `seat_at`: the island ledge you last took (0022) |
 | `crashes` | driver, owner, vehicle hit, damage, repair cost, open / claimed / waived, who paid what (0017) |
 | `sessions`, `friend_requests` | + `start_pushed_at`, `end_pushed_at`, `break_pushed_at` / `pushed_at`: told once (0015) |
 

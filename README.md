@@ -56,6 +56,12 @@ change before a pull request is in **[docs/TESTING.md](docs/TESTING.md)**.
 - **Friends board**: friends, their profiles, asking to be friends, and
   invites. In the office, tap a friend's desk to join their session.
 
+## The island trial
+
+**Namaste Focused** is a new look being tried beside the places above:
+floating islands, where you tap a tile to walk and sit on a ledge to focus.
+Turn it on in **Settings → The island**, or open `/island`.
+
 ## One-time Supabase setup
 1. **SQL Editor → New query**: paste and run each file in
    `supabase/migrations/` that your database hasn't had yet, in order
