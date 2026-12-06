@@ -31,20 +31,14 @@ export default function House() {
   const router = useRouter();
   const focused = me.status === 'focused';
   const seats = usePolled(api.getSeats, SEATS_POLL_MS);
-  const { map, people, place, walkTo, teleport, freeSeat } = useIsland(
+  const { map, people, marks, place, walkTo, teleport, freeSeat } = useIsland(
     'house',
     from === 'garden' ? HOUSE_FROM_GARDEN : HOUSE_FROM_ARRIVAL,
-    { sitting: focused, seats: seats.data ?? [] }
+    { sitting: focused, seats: seats.data ?? [], arrives: true }
   );
   const [open, setOpen] = useState<Open | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const clearNote = useCallback(() => setNote(null), []);
-
-  // Being in here is being at work.
-  const inside = focused || me.place === 'office';
-  useEffect(() => {
-    if (!inside) api.setPlace('office').then(setMe, () => {});
-  }, [inside, setMe]);
 
   // Studying, you're on your ledge: the one you took, or one found for you (a
   // session joined by invite, or started in the old game).
@@ -89,12 +83,14 @@ export default function House() {
     {
       c: HOUSE_TO_ARRIVAL[0],
       r: HOUSE_TO_ARRIVAL[1],
+      reach: { c: 0, r: -0.5, up: 2 },
       label: 'The door to the arrival island',
       onPress: toArrival,
     },
     {
       c: HOUSE_TO_GARDEN[0],
       r: HOUSE_TO_GARDEN[1],
+      reach: { c: -0.5, r: 0, up: 2 },
       label: 'The door to the garden',
       onPress: toGarden,
     },
@@ -121,6 +117,7 @@ export default function House() {
       map={map}
       ambience="indoors"
       people={people}
+      marks={marks}
       spots={spots}
       onTap={onTap}
       title="The house"

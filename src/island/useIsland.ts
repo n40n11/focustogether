@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { Walker } from '@/iso/IsoView';
+import type { Mark, Walker } from '@/iso/IsoView';
 import { key, type Tile } from '@/iso/map';
 import { destination, nearestReachable, placeAt, STEP_MS, winsTile, type Cell } from '@/iso/path';
 import { useTapWalker } from '@/iso/useTapWalker';
-import type { Seat } from '@/lib/api';
+import { api, type Seat } from '@/lib/api';
 import { defaultLooks } from '@/lib/looks';
 import { nameFor, useWorld } from '@/world/World';
 
 import { useIslandLink, type Heard } from './link';
 import { MAPS, type Where } from './maps';
+
+/** How long the ring on a tapped tile stays once you've stopped. */
+const MARK_MS = 700;
 
 const SAME = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
 
@@ -39,10 +42,29 @@ const PLACE = { arrival: 'outside', house: 'office', garden: 'garden' } as const
 export function useIsland(
   where: Where,
   start: Cell,
-  { sitting = false, seats = [] }: { sitting?: boolean; seats?: Seat[] } = {}
+  {
+    sitting = false,
+    seats = [],
+    arrives = false,
+  }: {
+    sitting?: boolean;
+    seats?: Seat[];
+    /** Being here is being at work. */ arrives?: boolean;
+  } = {}
 ) {
   const map = MAPS[where];
-  const { me, friends, friendsOfFriends, looks, revealed } = useWorld();
+  const { me, setMe, friends, friendsOfFriends, looks, revealed } = useWorld();
+
+  // Say where you are, once, as you come onto the map. Not again: a screen
+  // you're leaving is still about for a moment, and mustn't put you back.
+  // Looking round the island doesn't clock you in, unless it `arrives`.
+  const told = useRef(false);
+  useEffect(() => {
+    if (told.current) return;
+    told.current = true;
+    if (me.status === 'focused' || me.place === PLACE[where]) return;
+    if (me.status !== 'absent' || arrives) api.setPlace(PLACE[where]).then(setMe, () => {});
+  }, [me.status, me.place, where, arrives, setMe]);
   const { heard, join, moved } = useIslandLink();
   /** What to do when you get where you're going. */
   const then = useRef<(() => void) | null>(null);
@@ -174,14 +196,28 @@ export function useIsland(
     }
   }, [heard, sitting, where, map, me.username, walk, go]);
 
+  // Where you tapped: ringed until you're there, or red if you can't be.
+  const [mark, setMark] = useState<Mark | null>(null);
+  useEffect(() => {
+    if (!mark || place.walking) return;
+    const id = setTimeout(() => setMark(null), MARK_MS);
+    return () => clearTimeout(id);
+  }, [mark, place.walking]);
+
   /** Walk to a tile, then do something. Nothing happens if someone's on it. */
   const walkTo = useCallback(
     (to: Cell, act?: () => void) => {
       then.current = act ?? null;
-      if (go(to)) return;
+      const ring = (kind: Mark['kind']) => setMark({ c: to[0], r: to[1], kind });
+      if (go(to)) return ring('target');
       const w = walk();
-      if (w.path.length === 0 && SAME(w.from, to)) onArrive();
-      else then.current = null;
+      if (w.path.length === 0 && SAME(w.from, to)) {
+        ring('target');
+        onArrive();
+      } else {
+        ring('blocked');
+        then.current = null;
+      }
     },
     [go, walk, onArrive]
   );
@@ -196,5 +232,6 @@ export function useIsland(
     [me.username]
   );
 
-  return { map, people, place, walkTo, teleport, freeSeat };
+  const marks = mark ? [mark] : [];
+  return { map, people, marks, place, walkTo, teleport, freeSeat };
 }

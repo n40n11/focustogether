@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { playSound } from '@/audio/sound';
 import { Toast } from '@/components/Chrome';
@@ -16,19 +16,13 @@ export default function Arrival() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const { me, setMe } = useWorld();
   const router = useRouter();
-  const { map, people, walkTo } = useIsland(
+  const { map, people, marks, walkTo } = useIsland(
     'arrival',
     from === 'house' ? ARRIVAL_OUT : ARRIVAL_START
   );
   const [open, setOpen] = useState<Open | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const clearNote = useCallback(() => setNote(null), []);
-
-  // Only if you're already at work: looking at the island doesn't clock you in.
-  const outside = me.status === 'absent' || me.place === 'outside';
-  useEffect(() => {
-    if (!outside) api.setPlace('outside').then(setMe, () => {});
-  }, [outside, setMe]);
 
   const goIn = () =>
     walkTo(ARRIVAL_THINGS.door.stand, () => {
@@ -61,9 +55,16 @@ export default function Arrival() {
       map={map}
       ambience="quiet"
       people={people}
+      marks={marks}
       onTap={onTap}
       spots={[
-        { c: dc, r: dr, label: 'The door into the house', onPress: goIn },
+        {
+          c: dc,
+          r: dr,
+          reach: { c: 0, r: -0.5, up: 2 },
+          label: 'The door into the house',
+          onPress: goIn,
+        },
         { c: bc, r: br, lift: 1, label: 'The noticeboard (friends)', onPress: friends },
         { c: sc, r: sr, lift: 1, label: 'The plinth (settings)', onPress: settings },
       ]}

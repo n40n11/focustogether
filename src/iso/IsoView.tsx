@@ -1,5 +1,5 @@
 import { memo, useId, useMemo, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Polygon, Rect, Stop } from 'react-native-svg';
 
 import { rand } from '@/art/motion';
@@ -65,7 +65,15 @@ export type Tap = {
  * the noticeboard, a ledge. It does what tapping there does, and gives screen
  * readers, keyboards and the browser tests something to press.
  */
-export type Spot = { c: number; r: number; lift?: number; label: string; onPress: () => void };
+export type Spot = {
+  c: number;
+  r: number;
+  lift?: number;
+  /** Stretch it to cover this too, in tiles and levels from the spot: a doorway over its step. */
+  reach?: { c: number; r: number; up: number };
+  label: string;
+  onPress: () => void;
+};
 
 export type Look = {
   roof?: RoofName;
@@ -274,9 +282,24 @@ function MarkShape({ mark, map }: { mark: Mark; map: IsoMap }) {
   const k = mark.kind === 'path' ? 0.34 : mark.kind === 'target' ? 0.9 : 0.8;
   const hw = (TILE_W / 2) * k;
   const hh = (TILE_H / 2) * k;
+  const points = `${t.x},${t.y - hh} ${t.x + hw},${t.y} ${t.x},${t.y + hh} ${t.x - hw},${t.y}`;
+  if (mark.kind === 'target' || mark.kind === 'blocked') {
+    return (
+      <G>
+        <Polygon
+          points={points}
+          fill={colour}
+          fillOpacity={0.35}
+          stroke="#2d2b26"
+          strokeWidth={6}
+        />
+        <Polygon points={points} fill="none" stroke={colour} strokeWidth={3} />
+      </G>
+    );
+  }
   return (
     <Polygon
-      points={`${t.x},${t.y - hh} ${t.x + hw},${t.y} ${t.x},${t.y + hh} ${t.x - hw},${t.y}`}
+      points={points}
       fill={mark.kind === 'path' || mark.kind === 'seat' ? colour : 'none'}
       fillOpacity={mark.kind === 'seat' ? 0.5 : 0.85}
       stroke={colour}
@@ -395,11 +418,20 @@ export function IsoView({
   const behind = people.filter((p) => Math.round(p.c + p.r) < diagonals[0]);
   const sky = inside ? pit(daylight) : storm ? STORM.sea(daylight) : sea(daylight);
 
-  const handle = (e: { nativeEvent: { locationX: number; locationY: number } }) => {
+  const handle = (e: GestureResponderEvent) => {
     if (!onTap) return;
+    // A native app says where with locationX; a browser's click, with offsetX.
+    const n = e.nativeEvent as { locationX?: number; offsetX?: number } & {
+      locationY?: number;
+      offsetY?: number;
+    };
+    const px = n.locationX ?? n.offsetX;
+    const py = n.locationY ?? n.offsetY;
+    // A key press has no place: the named spots are for those.
+    if (!Number.isFinite(px) || !Number.isFinite(py)) return;
     const at = {
-      x: view.x + (e.nativeEvent.locationX - offX) / scale,
-      y: view.y + (e.nativeEvent.locationY - offY) / scale,
+      x: view.x + (px! - offX) / scale,
+      y: view.y + (py! - offY) / scale,
     };
     let tile: Tile | null = null;
     let bestDepth = -Infinity;
@@ -545,7 +577,9 @@ export function IsoView({
       {spots.map((s) => {
         const tile = map.at(s.c, s.r);
         if (!tile) return null;
-        const m = project(s.c, s.r, tile.h + (s.lift ?? 0));
+        const h0 = tile.h + (s.lift ?? 0);
+        const m = project(s.c, s.r, h0);
+        const far = s.reach ? project(s.c + s.reach.c, s.r + s.reach.r, h0 + s.reach.up) : m;
         // No bigger than the tile's top, so a spot never takes its neighbour's taps.
         const w = TILE_W * 0.45 * scale;
         const h = TILE_H * 0.7 * scale;
@@ -557,10 +591,10 @@ export function IsoView({
             onPress={s.onPress}
             style={{
               position: 'absolute',
-              left: offX + (m.x - view.x) * scale - w / 2,
-              top: offY + (m.y - view.y) * scale - h / 2,
-              width: w,
-              height: h,
+              left: offX + (Math.min(m.x, far.x) - view.x) * scale - w / 2,
+              top: offY + (Math.min(m.y, far.y) - view.y) * scale - h / 2,
+              width: w + Math.abs(far.x - m.x) * scale,
+              height: h + Math.abs(far.y - m.y) * scale,
             }}
           />
         );

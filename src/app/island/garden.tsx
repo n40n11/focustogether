@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { playSound } from '@/audio/sound';
 import { Toast } from '@/components/Chrome';
@@ -16,15 +16,10 @@ import { useWorld } from '@/world/World';
 export default function Garden() {
   const { me, setMe } = useWorld();
   const router = useRouter();
-  const { map, people, walkTo } = useIsland('garden', GARDEN_OUT);
+  const { map, people, marks, walkTo } = useIsland('garden', GARDEN_OUT);
   const [open, setOpen] = useState<Open | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const clearNote = useCallback(() => setNote(null), []);
-
-  const there = me.status === 'absent' || me.place === 'garden';
-  useEffect(() => {
-    if (!there) api.setPlace('garden').then(setMe, () => {});
-  }, [there, setMe]);
 
   const goIn = () =>
     walkTo(GARDEN_THINGS.door.stand, () => {
@@ -54,9 +49,16 @@ export default function Garden() {
       map={map}
       ambience="garden"
       people={people}
+      marks={marks}
       onTap={onTap}
       spots={[
-        { c: dc, r: dr, label: 'The door into the house', onPress: goIn },
+        {
+          c: dc,
+          r: dr,
+          reach: { c: -0.5, r: 0, up: 2 },
+          label: 'The door into the house',
+          onPress: goIn,
+        },
         { c: sc, r: sr, lift: 1, label: 'The pavilion (the shed)', onPress: shed },
       ]}
       title="The garden"

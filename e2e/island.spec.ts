@@ -89,3 +89,40 @@ test('you can swap to the island and back, and it is remembered', async ({ page,
   await expect(button(page, 'Walk in')).toBeVisible();
   expect(pathOf(page)).toBe('/');
 });
+
+test('tapping the picture itself walks to the tile under the tap', async ({ page, fake }) => {
+  fake.atDesk();
+  await fake.open('/island/house');
+  // Just beside ledge 6, 0's named spot: still on that tile, but not on the spot.
+  const spot = (await button(page, 'Ledge 6, 0').boundingBox())!;
+  await page.mouse.click(spot.x + spot.width * 1.15, spot.y + spot.height / 2);
+  await page.clock.runFor(3000);
+  await button(page, 'Focus 25 min').click();
+  await expect(page.getByText('Studying · 25 min', { exact: true })).toBeVisible();
+  expect(fake.called('take_seat')).toEqual([{ p_col: 6, p_row: 0 }]);
+});
+
+test('every doorway can be tapped, not just its step', async ({ page, fake }) => {
+  // The top of each doorway's pressable area is the arch itself.
+  const arch = async (name: string) => {
+    const box = (await button(page, name).boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + 6);
+  };
+  await fake.open('/island');
+  await arch('The door into the house');
+  await expect(page).toHaveURL(/\/island\/house/);
+  await arch('The door to the garden');
+  await expect(page).toHaveURL(/\/island\/garden/);
+  await arch('The door into the house');
+  await expect(page).toHaveURL(/\/island\/house/);
+  await arch('The door to the arrival island');
+  await expect(page).toHaveURL(/\/island(\?|$)/);
+  // Each door says where you've gone, and nothing puts you back.
+  await page.clock.runFor(1000);
+  expect(fake.called('set_place').map((a) => a.p_place)).toEqual([
+    'office',
+    'garden',
+    'office',
+    'outside',
+  ]);
+});
