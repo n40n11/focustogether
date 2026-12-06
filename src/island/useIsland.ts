@@ -1,0 +1,188 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import type { Walker } from '@/iso/IsoView';
+import { key, type Tile } from '@/iso/map';
+import { destination, nearestReachable, placeAt, STEP_MS, winsTile, type Cell } from '@/iso/path';
+import { useTapWalker } from '@/iso/useTapWalker';
+import type { Seat } from '@/lib/api';
+import { defaultLooks } from '@/lib/looks';
+import { nameFor, useWorld } from '@/world/World';
+
+import { useIslandLink, type Heard } from './link';
+import { MAPS, type Where } from './maps';
+
+const SAME = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
+
+/** A number from a name, the same everywhere. */
+const hash = (s: string) => [...s].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7);
+
+/**
+ * A tile for someone you haven't heard from (they're in the old game, or their
+ * link is quiet): picked by their name, so they stay put between redraws.
+ */
+function tileFor(username: string, tiles: Tile[], taken: ReadonlySet<string>): Tile | null {
+  for (let i = 0; i < tiles.length; i++) {
+    const t = tiles[(hash(username) + i) % tiles.length];
+    if (!taken.has(key(t.c, t.r))) return t;
+  }
+  return null;
+}
+
+/** The server's name for the part of the world each map is. */
+const PLACE = { arrival: 'outside', house: 'office', garden: 'garden' } as const;
+
+/**
+ * You and everyone else on one of the island's maps: walking about by tapping,
+ * with one person to a tile. `walkTo` walks you somewhere and then does
+ * something; `people` is everyone to draw; `freeSeat` finds you a ledge.
+ */
+export function useIsland(
+  where: Where,
+  start: Cell,
+  { sitting = false, seats = [] }: { sitting?: boolean; seats?: Seat[] } = {}
+) {
+  const map = MAPS[where];
+  const { me, friends, friendsOfFriends, looks, revealed } = useWorld();
+  const { heard, join, moved } = useIslandLink();
+  /** What to do when you get where you're going. */
+  const then = useRef<(() => void) | null>(null);
+  /** Tiles other people are on or heading for, as of the last draw. */
+  const takenRef = useRef<ReadonlySet<string>>(new Set());
+  const blocked = useCallback(() => takenRef.current, []);
+
+  const onArrive = useCallback(() => {
+    const act = then.current;
+    then.current = null;
+    act?.();
+  }, []);
+  const { place, go, teleport, walk } = useTapWalker(map, start, {
+    blocked,
+    onGo: moved,
+    onArrive,
+  });
+
+  useEffect(() => join(where, walk), [join, where, walk]);
+
+  // Friends' walks are played here, a frame at a time while any is under way.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    let frame = 0;
+    const walking = (w: Heard) => Date.now() - w.startedAt < w.path.length * STEP_MS;
+    function step() {
+      setNow(Date.now());
+      if (Object.values(heard).some(walking)) frame = requestAnimationFrame(step);
+    }
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [heard]);
+
+  // Everyone else: where you heard them walk, else where the server says they are.
+  const known = [...friends, ...friendsOfFriends].filter((f) => f.status !== 'absent');
+  const taken = new Set<string>();
+  const people: Walker[] = [];
+  const spare = map.tiles.filter((t) =>
+    where === 'house' ? t.kind === 'ledge' : t.walkable && t.kind !== 'door'
+  );
+  const add = (
+    f: (typeof known)[number],
+    at: { c: number; r: number; h: number },
+    rest: Pick<Walker, 'pose' | 'phase'>
+  ) =>
+    people.push({
+      id: f.username,
+      c: at.c,
+      r: at.r,
+      h: at.h,
+      looks: looks[f.username] ?? defaultLooks(f.username),
+      name: nameFor(f, revealed),
+      ...rest,
+    });
+  const quiet: typeof known = [];
+  for (const f of known) {
+    const seat =
+      where === 'house' && f.status === 'focused'
+        ? seats.find((s) => s.username === f.username)
+        : undefined;
+    const w = heard[f.username];
+    const seatTile = seat && map.at(seat.col, seat.row);
+    if (seatTile) {
+      taken.add(key(seatTile.c, seatTile.r));
+      add(f, seatTile, { pose: 'sit' });
+    } else if (w && f.status !== 'focused') {
+      if (w.map !== where) continue;
+      const p = placeAt(map, w.from, w.path, now - w.startedAt);
+      const end = destination(w);
+      taken.add(key(end[0], end[1]));
+      const ledge = !p.walking && map.at(p.cell[0], p.cell[1])?.kind === 'ledge';
+      add(f, p, { pose: p.walking ? 'walk' : ledge ? 'sit' : 'stand', phase: p.phase });
+    } else if (where === 'house' ? f.status === 'focused' : f.place === PLACE[where]) {
+      quiet.push(f);
+    }
+  }
+  for (const f of quiet) {
+    const t = tileFor(f.username, spare, taken);
+    if (!t) continue;
+    taken.add(key(t.c, t.r));
+    add(f, t, { pose: where === 'house' ? 'sit' : 'stand' });
+  }
+
+  const onLedge = !place.walking && map.at(place.cell[0], place.cell[1])?.kind === 'ledge';
+  people.push({
+    id: me.username,
+    c: place.c,
+    r: place.r,
+    h: place.h,
+    looks: looks[me.username] ?? defaultLooks(me.username),
+    pose: place.walking ? 'walk' : sitting || onLedge ? 'sit' : 'stand',
+    phase: place.phase,
+    me: true,
+  });
+
+  const takenKey = [...taken].sort().join(' ');
+  useEffect(() => {
+    takenRef.current = new Set(takenKey.split(' '));
+  }, [takenKey]);
+
+  // Two of you heading for one tile: whoever set off first keeps it.
+  useEffect(() => {
+    if (sitting) return;
+    const mine = walk();
+    const end = destination(mine);
+    const beaten = Object.entries(heard).some(
+      ([user, w]) =>
+        w.map === where &&
+        SAME(destination(w), end) &&
+        winsTile({ user, at: w.startedAt }, { user: me.username, at: mine.startedAt })
+    );
+    if (!beaten) return;
+    const spot = nearestReachable(map, end, end, new Set([...takenRef.current, key(...end)]));
+    if (spot) {
+      then.current = null;
+      go(spot);
+    }
+  }, [heard, sitting, where, map, me.username, walk, go]);
+
+  /** Walk to a tile, then do something. Nothing happens if someone's on it. */
+  const walkTo = useCallback(
+    (to: Cell, act?: () => void) => {
+      then.current = act ?? null;
+      if (go(to)) return;
+      const w = walk();
+      if (w.path.length === 0 && SAME(w.from, to)) onArrive();
+      else then.current = null;
+    },
+    [go, walk, onArrive]
+  );
+
+  const freeSeat = useCallback(
+    () =>
+      tileFor(
+        me.username,
+        MAPS.house.tiles.filter((t) => t.kind === 'ledge'),
+        takenRef.current
+      ),
+    [me.username]
+  );
+
+  return { map, people, place, walkTo, teleport, freeSeat };
+}

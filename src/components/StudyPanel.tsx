@@ -20,15 +20,29 @@ type Props = {
   me: Me;
   setMe: (me: Me) => void;
   refresh: () => void;
-  onWalkOut: () => void;
+  /** Each of these shows its button only if given: the island uses doors instead. */
+  onWalkOut?: () => void;
   /** On a break: back out to the garden, until the next session starts. */
-  onGarden: () => void;
+  onGarden?: () => void;
   /** Opens your desk, to arrange it (between sessions). */
-  onArrange: () => void;
+  onArrange?: () => void;
+  /** Run before a session starts; if it throws, nothing starts (the island takes your seat). */
+  beforeStart?: () => Promise<unknown>;
+  /** The start button's word. */
+  verb?: string;
 };
 
 /** The office's bottom panel: pick a length and start, or the running countdown. */
-export function StudyPanel({ me, setMe, refresh, onWalkOut, onGarden, onArrange }: Props) {
+export function StudyPanel({
+  me,
+  setMe,
+  refresh,
+  onWalkOut,
+  onGarden,
+  onArrange,
+  beforeStart,
+  verb = 'Start',
+}: Props) {
   const tone = useTone();
   const [minutes, setMinutes] = useState(25);
   const [busy, setBusy] = useState(false);
@@ -48,6 +62,7 @@ export function StudyPanel({ me, setMe, refresh, onWalkOut, onGarden, onArrange 
 
   const start = () =>
     run(async () => {
+      await beforeStart?.();
       const next = await api.startSession(minutes, pageId);
       playSound('pop');
       scheduleSessionEnd(new Date(Date.now() + minutes * 60_000), minutes);
@@ -127,7 +142,7 @@ export function StudyPanel({ me, setMe, refresh, onWalkOut, onGarden, onArrange 
       ) : (
         firstTime && (
           <Tip id="study">
-            Pick how long to study and press Start. New here? Once it has started you can skip your
+            Pick how long to study and press {verb}. New here? Once it has started you can skip your
             first session, to look round first.
           </Tip>
         )
@@ -177,20 +192,32 @@ export function StudyPanel({ me, setMe, refresh, onWalkOut, onGarden, onArrange 
       {me.hard_mode && (
         <Muted style={styles.centerText}>Hard mode is on. You can turn it off in settings.</Muted>
       )}
-      <Button title={`Start ${minutes} min`} onPress={start} disabled={busy} />
-      {me.status === 'on_break' && me.break_ends_at && (
+      <Button title={`${verb} ${minutes} min`} onPress={start} disabled={busy} />
+      {onGarden && me.status === 'on_break' && me.break_ends_at && (
         <Button title="Back to the garden" variant="quiet" onPress={onGarden} />
       )}
-      <View style={styles.presets}>
-        <Button
-          title="Arrange your desk"
-          variant="ghost"
-          small
-          onPress={onArrange}
-          style={styles.preset}
-        />
-        <Button title="Walk out" variant="ghost" small onPress={onWalkOut} style={styles.preset} />
-      </View>
+      {(onArrange || onWalkOut) && (
+        <View style={styles.presets}>
+          {onArrange && (
+            <Button
+              title="Arrange your desk"
+              variant="ghost"
+              small
+              onPress={onArrange}
+              style={styles.preset}
+            />
+          )}
+          {onWalkOut && (
+            <Button
+              title="Walk out"
+              variant="ghost"
+              small
+              onPress={onWalkOut}
+              style={styles.preset}
+            />
+          )}
+        </View>
+      )}
       {error && <Text style={{ color: tone.danger, textAlign: 'center' }}>{error}</Text>}
     </Panel>
   );

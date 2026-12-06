@@ -13,6 +13,7 @@ import type {
   Plot,
   Post,
   Profile,
+  Seat,
   Shop,
   ShopItem,
   SignupCheck,
@@ -172,6 +173,9 @@ export class FakeSupabase {
       activity_until: null,
     },
   ];
+  /** The island: who is sitting on which ledge, and the ledge you've taken. */
+  seats: Seat[] = [];
+  seat: { col: number; row: number } | null = null;
   /** Looks people have chosen, by username. */
   looks: Record<string, Looks> = {};
   /** Friends of your friends who are at work. */
@@ -250,6 +254,18 @@ export class FakeSupabase {
   broadcastAs(username: string, event: string, payload: object) {
     const topic = `realtime:garden${event === 'say' ? '-chat' : ''}:${username}`;
     const message = [null, null, topic, 'broadcast', { type: 'broadcast', event, payload }];
+    this.sockets.forEach((ws) => ws.send(JSON.stringify(message)));
+  }
+
+  /** A broadcast on any channel, such as "island:bob". */
+  broadcastOn(channel: string, event: string, payload: object) {
+    const message = [
+      null,
+      null,
+      `realtime:${channel}`,
+      'broadcast',
+      { type: 'broadcast', event, payload },
+    ];
     this.sockets.forEach((ws) => ws.send(JSON.stringify(message)));
   }
 
@@ -531,6 +547,17 @@ export class FakeSupabase {
     get_friend_requests: () => this.requests,
     get_friends_of_friends: () => this.friendsOfFriends,
     get_looks: () => this.looks,
+    take_seat: ({ p_col, p_row }) => {
+      const seat = { col: Number(p_col), row: Number(p_row) };
+      if (this.seats.some((s) => s.col === seat.col && s.row === seat.row))
+        throw new Error('That seat is taken');
+      this.seat = seat;
+      return seat;
+    },
+    get_seats: (): Seat[] =>
+      this.me.status === 'focused' && this.seat
+        ? [...this.seats, { username: this.me.username, ...this.seat }]
+        : this.seats,
     save_push: () => null,
     drop_push: () => null,
     place_desk_item: ({ p_item, p_x, p_y }) => {

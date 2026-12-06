@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { pendingInvite } from '@/lib/invites';
 import { supabase } from '@/lib/supabase';
+import { TESTING } from '@/lib/testing';
 import { BACKDROP } from '@/lib/theme';
 
 // An invite link's code, read from the address before the router rewrites it
@@ -62,9 +63,13 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: BACKDROP } }}>
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="(app)" />
+          <Stack.Screen name="island" />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="login" />
+        </Stack.Protected>
+        <Stack.Protected guard={TESTING}>
+          <Stack.Screen name="studio" />
         </Stack.Protected>
       </Stack>
     </SafeAreaProvider>

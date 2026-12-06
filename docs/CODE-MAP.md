@@ -50,6 +50,7 @@ screen or a module, change the tables below.
 | `src/lib/prefs.ts` | Settings kept on this device (sound's are in `src/audio/sound.ts`). |
 | `src/lib/birth.ts` | The sign-up form's date of birth: typing it day first, and checking it's real. |
 | `src/art/` | Placeholder drawing on the 360 × 640 stage: `Scene`, `primitives`, `Vehicles` (with damage), `People`, `Office`, `Garden`. |
+| `src/studio/`, `src/app/studio.tsx` | The asset studio: a catalogue of the game's art, items, weather and sounds, drawn and played by the real components. Opens at `/studio` only with `EXPO_PUBLIC_TESTING=true` (otherwise it sends you to the car park). New art or a new `ITEMS` entry shows up by itself; add a hand-made entry in `catalogue.tsx` for other pieces. Its `PRICES` are copied from migration 0002. |
 | `src/audio/` | Synthesised sound (`engine.web.ts`); add a sound to `types.ts` and the engine's `play`. The settings sliders (`SoundLevels`) scale the engine's layers in its `tick`. |
 
 ## The website

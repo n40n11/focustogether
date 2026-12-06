@@ -201,6 +201,9 @@ export type Shop = {
   insurance_days: number;
 };
 
+/** Someone focusing on the island: the ledge they're sitting on. */
+export type Seat = { username: string; col: number; row: number };
+
 /** One plant: a bed holds up to PLANTS_PER_BED, one seed each. */
 export type Plot = {
   bed: number;
@@ -360,6 +363,11 @@ export const api = {
   joinSession: (username: string, device: string) =>
     rpc<Me>('join_session', { p_username: username, p_device: device }),
   cancelSession: () => rpc<Me>('cancel_session'),
+  /** The island: the ledge you're about to focus on (refused if someone's on it). */
+  takeSeat: (col: number, row: number) =>
+    rpc<{ col: number; row: number }>('take_seat', { p_col: col, p_row: row }),
+  /** Who is sitting where, among you, your friends and theirs. */
+  getSeats: () => rpc<Seat[]>('get_seats'),
   /** Your first session only: ends it now, as if you'd studied it. */
   skipFirstSession: () => rpc<Me>('skip_first_session'),
   /**
