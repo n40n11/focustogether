@@ -17,7 +17,7 @@ export function IslandSheet({ open, onClose }: { open: Open; onClose: () => void
   if (open === 'settings') return <SettingsSheet onClose={onClose} />;
   if (open === 'friends') {
     return (
-      <Sheet title="Friends" onClose={onClose}>
+      <Sheet title="The noticeboard" onClose={onClose}>
         <View style={styles.board}>
           <Noticeboard />
         </View>

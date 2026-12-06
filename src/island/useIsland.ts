@@ -119,9 +119,12 @@ export function useIsland(
       quiet.push(f);
     }
   }
+  // They keep off your tile too.
+  const avoid = new Set([...taken, key(...place.cell)]);
   for (const f of quiet) {
-    const t = tileFor(f.username, spare, taken);
+    const t = tileFor(f.username, spare, avoid);
     if (!t) continue;
+    avoid.add(key(t.c, t.r));
     taken.add(key(t.c, t.r));
     add(f, t, { pose: where === 'house' ? 'sit' : 'stand' });
   }
@@ -143,19 +146,28 @@ export function useIsland(
     takenRef.current = new Set(takenKey.split(' '));
   }, [takenKey]);
 
-  // Two of you heading for one tile: whoever set off first keeps it.
+  // One to a tile. If two of you end up on one (or heading for it), someone
+  // standing there keeps it; else whoever set off first; and between two who
+  // are standing (out of the same door, say), the lower username.
   useEffect(() => {
     if (sitting) return;
     const mine = walk();
     const end = destination(mine);
-    const beaten = Object.entries(heard).some(
-      ([user, w]) =>
-        w.map === where &&
-        SAME(destination(w), end) &&
-        winsTile({ user, at: w.startedAt }, { user: me.username, at: mine.startedAt })
-    );
+    const standing = (w: { path: Cell[]; startedAt: number }) =>
+      Date.now() - w.startedAt >= w.path.length * STEP_MS;
+    const beaten = Object.entries(heard).some(([user, w]) => {
+      if (w.map !== where || !SAME(destination(w), end)) return false;
+      if (standing(w) !== standing(mine)) return standing(w);
+      if (standing(w)) return user < me.username;
+      return winsTile({ user, at: w.startedAt }, { user: me.username, at: mine.startedAt });
+    });
     if (!beaten) return;
-    const spot = nearestReachable(map, end, end, new Set([...takenRef.current, key(...end)]));
+    // Not onto a doorway or a stair: a place to stand (or, indoors, to sit).
+    const ways = map.tiles
+      .filter((t) => t.kind === 'door' || t.kind === 'exit' || t.kind === 'step')
+      .map((t) => key(t.c, t.r));
+    const off = new Set([...takenRef.current, ...ways, key(...end)]);
+    const spot = nearestReachable(map, end, end, off);
     if (spot) {
       then.current = null;
       go(spot);

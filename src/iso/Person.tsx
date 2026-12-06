@@ -96,17 +96,17 @@ export const IsoPerson = memo(function IsoPerson({
         <G>
           <SvgText
             x={x}
-            y={top - 9}
-            fontSize={9}
+            y={top - 10}
+            fontSize={14}
             fill="#f8f4ec"
             stroke="#f8f4ec"
-            strokeWidth={2.6}
+            strokeWidth={3.5}
             strokeLinejoin="round"
             textAnchor="middle"
           >
             {name}
           </SvgText>
-          <SvgText x={x} y={top - 9} fontSize={9} fill="#2d2b26" textAnchor="middle">
+          <SvgText x={x} y={top - 10} fontSize={14} fill="#2d2b26" textAnchor="middle">
             {name}
           </SvgText>
         </G>

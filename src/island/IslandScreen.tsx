@@ -7,8 +7,12 @@ import { useAmbience, type Ambience } from '@/audio/sound';
 import { IsoView, type Spot, type Tap, type Walker } from '@/iso/IsoView';
 import type { IsoMap } from '@/iso/map';
 import { pit, sea, STORM } from '@/iso/palette';
+import { TESTING } from '@/lib/testing';
 import { tones } from '@/lib/theme';
 import { useConditions } from '@/weather/useConditions';
+
+/** On your own machine the Test button sits top left, so the words start below it. */
+const TEST_BUTTON = 40;
 
 /**
  * A place on the island: the picture, filling the screen above whatever panel
@@ -68,7 +72,10 @@ export function IslandScreen({
             conditions={conditions}
           />
         )}
-        <View pointerEvents="none" style={[styles.top, { top: insets.top + 8 }]}>
+        <View
+          pointerEvents="none"
+          style={[styles.top, { top: insets.top + (TESTING ? TEST_BUTTON : 8) }]}
+        >
           <View style={[styles.words, { backgroundColor: tone.panel }]}>
             <Text style={[styles.title, { color: tone.text }]}>{title}</Text>
             {hint ? <Text style={[styles.hint, { color: tone.muted }]}>{hint}</Text> : null}

@@ -175,6 +175,10 @@ the old values stick.
 - **The Test button** finishes a session at once, skips ahead in time (so
   crops grow and wither, and breaks run out), and gives chips, items and ripe
   crops. See [deployment/0002-testing-tools.md](../deployment/0002-testing-tools.md).
+- **The island trial:** open `/island`, or press **Try the island** in
+  settings. To see two players, sign in as `alice` and `bob` in two browsers:
+  sit and focus with one, and the other sees them on their ledge and can't
+  take it. `npm run test:iso` checks the maps and the walking.
 - **The asset studio:** with `EXPO_PUBLIC_TESTING=true` in your `.env`, open
   `/studio` to browse every item, vehicle, person, plant, piece of the garden
   and office, kind of weather and sound, with controls to change each one. The
