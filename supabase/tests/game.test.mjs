@@ -111,7 +111,7 @@ async function travel(minutes) {
   await q(
     `update public.profiles set went_home_at = went_home_at - ${m}, activity_until = activity_until - ${m},
        arrived_at = arrived_at - ${m}, seen_at = seen_at - ${m}, insured_until = insured_until - ${m},
-       bumped_at = bumped_at - ${m}`
+       bumped_at = bumped_at - ${m}, seat_at = seat_at - ${m}`
   );
   await q(`update public.crashes set at = at - ${m}, settled_at = settled_at - ${m}`);
   await q(
@@ -214,7 +214,7 @@ beforeEach(async () => {
     `update public.profiles set chips = 0, vehicle = null, went_home_at = null, activity = null,
        activity_until = null, arrived_at = null, desk = null, tester = false, place = null,
        seen_at = null, tips = '{}', hard_mode = false, parked = null, vehicle_health = 100,
-       insured_until = null, bumped_at = null`
+       insured_until = null, bumped_at = null, seat_col = null, seat_row = null, seat_at = null`
   );
 });
 
@@ -1719,6 +1719,96 @@ describe('the car park channels', () => {
     await speak('alice', 'carpark:alice');
     await speak('alice', 'carpark-chat:alice');
     await rejects(speak('alice', 'carpark:bob'), /row-level security/);
+  });
+});
+
+describe('the island: seats and channels', () => {
+  const seats = async (user) =>
+    (await call(user, 'get_seats')).map((s) => `${s.username}:${s.col},${s.row}`).sort();
+
+  test('you take a seat, then start; friends and their friends see it while you focus', async () => {
+    assert.deepEqual(await call('alice', 'take_seat', 3, 4), { col: 3, row: 4 });
+    assert.deepEqual(await seats('alice'), [], 'a seat is only held once you focus');
+    await call('alice', 'start_session', 25);
+    assert.deepEqual(await seats('alice'), ['alice:3,4']);
+    assert.deepEqual(await seats('bob'), ['alice:3,4']);
+    assert.deepEqual(await seats('carol'), ['alice:3,4'], 'a friend of a friend sees too');
+  });
+
+  test('a seat someone is focusing in is taken; it frees when they finish or give up', async () => {
+    await call('bob', 'take_seat', 3, 4);
+    await call('bob', 'start_session', 25);
+    await rejects(call('alice', 'take_seat', 3, 4), /taken/);
+    assert.deepEqual(await call('alice', 'take_seat', 3, 5), { col: 3, row: 5 });
+
+    await travel(26);
+    assert.deepEqual(await call('alice', 'take_seat', 3, 4), { col: 3, row: 4 });
+    await call('alice', 'start_session', 25);
+    await rejects(call('bob', 'take_seat', 3, 4), /taken/);
+    await call('alice', 'cancel_session');
+    assert.deepEqual(await call('bob', 'take_seat', 3, 4), { col: 3, row: 4 });
+  });
+
+  test('a seat taken but never used frees up after a minute, and you can change your mind', async () => {
+    await call('alice', 'take_seat', 2, 2);
+    await rejects(call('bob', 'take_seat', 2, 2), /taken/);
+    assert.deepEqual(await call('alice', 'take_seat', 2, 2), { col: 2, row: 2 }, 'your own again');
+    assert.deepEqual(await call('alice', 'take_seat', 6, 1), { col: 6, row: 1 }, 'or another');
+    assert.deepEqual(await call('bob', 'take_seat', 2, 2), { col: 2, row: 2 }, 'now free');
+    await travel(1.5);
+    assert.deepEqual(await call('carol', 'take_seat', 6, 1), { col: 6, row: 1 });
+  });
+
+  test('there are only so many seats, and you need to be signed in', async () => {
+    for (const [col, row] of [
+      [-1, 0],
+      [0, -1],
+      [16, 0],
+      [0, 16],
+    ]) {
+      await rejects(call('alice', 'take_seat', col, row), /no seat/, `${col},${row}`);
+    }
+    await rejects(call('anon', 'take_seat', 1, 1), /permission denied/);
+    await rejects(call('anon', 'get_seats'), /permission denied/);
+  });
+
+  test('the island channels work as the garden does: friends and theirs hear you move, only friends hear you talk', async () => {
+    for (const name of ['alice', 'bob', 'carol', 'dave']) {
+      for (const kind of ['island', 'island-chat']) {
+        await q(
+          `insert into realtime.messages (topic, extension, event) values ($1, 'broadcast', 'x')`,
+          [`${kind}:${name}`]
+        );
+      }
+    }
+    const hears = async (user, topic) =>
+      (await asUser(user, 'select count(*)::int as n from realtime.messages', [], topic))[0].n > 0;
+    assert.equal(await hears('alice', 'island:alice'), true);
+    assert.equal(await hears('alice', 'island:bob'), true);
+    assert.equal(await hears('alice', 'island-chat:bob'), true);
+    assert.equal(await hears('alice', 'island:carol'), true, 'a friend of a friend moves');
+    assert.equal(await hears('alice', 'island-chat:carol'), false, 'but talks to friends');
+    assert.equal(await hears('alice', 'island:dave'), false, 'further off');
+
+    const speak = (user, topic) =>
+      asUser(
+        user,
+        `insert into realtime.messages (topic, extension, event) values ($1, 'broadcast', 'x')`,
+        [topic],
+        topic
+      );
+    await speak('alice', 'island:alice');
+    await speak('alice', 'island-chat:alice');
+    await rejects(speak('alice', 'island:bob'), /row-level security/);
+    // The older channels still work.
+    await speak('alice', 'garden:alice');
+    await speak('alice', 'carpark:alice');
+  });
+
+  test('the old game is unchanged: no seat needed to start, and a desk is still handed out', async () => {
+    const me = await call('alice', 'start_session', 25);
+    assert.ok(me.desk >= 0 && me.desk <= 11);
+    assert.deepEqual(await seats('alice'), [], 'no seat was taken');
   });
 });
 

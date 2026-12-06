@@ -5,16 +5,19 @@ import { useEffect, useSyncExternalStore } from 'react';
 export type Prefs = {
   /** See your friends' friends about the place, see-through. */
   friendsOfFriends: boolean;
+  /** Open the island trial (src/app/island) rather than the old places. */
+  island: boolean;
 };
 
 const KEY = 'focus.prefs';
 
-let prefs: Prefs = { friendsOfFriends: true };
+let prefs: Prefs = { friendsOfFriends: true, island: false };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 let loading: Promise<void> | null = null;
-function load() {
+/** Reads what's saved on this device; once it resolves, `getPrefs` is right. */
+export function loadPrefs() {
   loading ??= AsyncStorage.getItem(KEY)
     .then((raw) => {
       if (raw) prefs = { ...prefs, ...(JSON.parse(raw) as Partial<Prefs>) };
@@ -23,6 +26,8 @@ function load() {
     .finally(emit);
   return loading;
 }
+
+export const getPrefs = () => prefs;
 
 export function setPrefs(next: Partial<Prefs>) {
   prefs = { ...prefs, ...next };
@@ -39,7 +44,7 @@ const subscribe = (listener: () => void) => {
 
 export function usePrefs() {
   useEffect(() => {
-    load();
+    loadPrefs();
   }, []);
   return useSyncExternalStore(
     subscribe,

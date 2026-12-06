@@ -24,6 +24,7 @@
     "react-native": "0.86.3",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
+    "react-native-svg": "15.15.4",
     "react-native-web": "^0.21.2"
   },
   "devDependencies": {
@@ -42,6 +43,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "test:db": "node --test supabase/tests/game.test.mjs",
+    "test:iso": "node --import ./scripts/ts-resolve.mjs --test src/iso/iso.test.mjs",
     "test:web": "playwright test",
     "icons": "node scripts/icons.mjs",
     "vapid-keys": "node scripts/vapid-keys.mjs",

@@ -50,6 +50,12 @@ screen or a module, change the tables below.
 | `src/lib/prefs.ts` | Settings kept on this device (sound's are in `src/audio/sound.ts`). |
 | `src/lib/birth.ts` | The sign-up form's date of birth: typing it day first, and checking it's real. |
 | `src/art/` | Placeholder drawing on the 360 × 640 stage: `Scene`, `primitives`, `Vehicles` (with damage), `People`, `Office`, `Garden`. |
+| `src/studio/`, `src/app/studio.tsx` | The asset studio: a catalogue of the game's art, items, weather and sounds, drawn and played by the real components. Opens at `/studio` only with `EXPO_PUBLIC_TESTING=true` (otherwise it sends you to the car park). New art or a new `ITEMS` entry shows up by itself; add a hand-made entry in `catalogue.tsx` for other pieces. Its `PRICES` are copied from migration 0002. |
+| `src/app/island/` | The island trial (see `docs/PLAN.md`): arrival (`index`), `house`, `garden`, `payout`. Switching versions is in `Settings.tsx`, remembered in `prefs.island`. |
+| `src/island/` | The island's shared pieces: `useIsland` (you and everyone on a map, one to a tile), `link` (walks over `island:<username>`), `IslandScreen`, `Sheets`. |
+| `src/iso/` | The isometric engine and art (react-native-svg): `grid`, `map`, `path`, `useTapWalker`, `IsoView` (with `spots`, named places to press), `pieces`. Pure parts are tested by `npm run test:iso`. |
+| `src/world/islandMap.ts`, `houseMap.ts` | The island's maps. |
+| `src/world/arrival.ts` | Opening an invite and showing the payout, for both versions. |
 | `src/audio/` | Synthesised sound (`engine.web.ts`); add a sound to `types.ts` and the engine's `play`. The settings sliders (`SoundLevels`) scale the engine's layers in its `tick`. |
 
 ## The website
@@ -92,11 +98,12 @@ Public (called by the app with `supabase.rpc`):
 | 0013 | `place_desk_item`, `store_desk_item` |
 | 0014 | `get_profile` |
 | 0015 | `drop_push`, `due_pushes`, `forget_pushes`, `save_push` |
-| 0017 | `back_to_page`, `buy`, `buy_insurance`, `check_signup`, `claim_crash`, `crash`, `get_friends_board`, `get_friends_of_friends`, `go_home`, `invite_to_session`, `join_session`, `leave_page`, `may_listen`, `repair_vehicle`, `set_email`, `set_hard_mode`, `set_place`, `start_session`, `use_invite` |
+| 0017 | `back_to_page`, `buy`, `buy_insurance`, `check_signup`, `claim_crash`, `crash`, `get_friends_board`, `get_friends_of_friends`, `go_home`, `invite_to_session`, `join_session`, `leave_page`, `repair_vehicle`, `set_email`, `set_hard_mode`, `set_place`, `start_session`, `use_invite` |
 | 0018 | `park` |
 | 0019 | `bump` |
 | 0020 | `website_invite` (anyone, signed in or not) |
 | 0021 | `get_me`, `get_shop`, `smoke` |
+| 0022 | `get_seats`, `may_listen` (adds the island's channels), `take_seat` |
 
 Private (helpers; the app can't call them):
 
@@ -117,6 +124,7 @@ Private (helpers; the app can't call them):
 | 0016 | `streak` |
 | 0017 | `crashes_of`, `insurance_lasts`, `insurance_price`, `invite_studying_until`, `is_email`, `normal_email`, `presence`, `repair_cost` |
 | 0021 | `add_item` (refuses cigarettes to under-18s), `on_signup` (the sign-up trigger), `under_18` |
+| 0022 | `seat_of` |
 
 Rebuild these tables with a short script: for each migration in order, find
 `create (or replace) function (public|private).<name>`; the last file wins.

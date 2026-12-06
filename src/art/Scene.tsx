@@ -13,11 +13,11 @@ export const STAGE = { width: 360, height: 640 };
 /** Backdrops (walls, roads, hedges) run this far past the stage, for wide screens. */
 export const BLEED = { x: -2000, w: 4360 };
 
-const ToneContext = createContext<Tone>(tones.day);
+export const ToneContext = createContext<Tone>(tones.day);
 /** Warm paper by day, dim slate after dark: the UI follows the scene's light. */
 export const useTone = () => use(ToneContext);
 
-const PanelContext = createContext<(height: number) => void>(() => {});
+export const PanelContext = createContext<(height: number) => void>(() => {});
 /** Lets the bottom panel tell the scene how tall it is, so the stage fits above it. */
 export const useReportPanelHeight = () => use(PanelContext);
 
@@ -135,7 +135,7 @@ export function Scene({
  * scene. It shows past the page's edges, such as behind Safari's bars on an
  * iPhone, so the scene seems to run to the edges of the screen.
  */
-function usePageBackground(ground: string, tint: { color: string; opacity: number }) {
+export function usePageBackground(ground: string, tint: { color: string; opacity: number }) {
   const colour = `color-mix(in srgb, ${tint.color} ${Math.round(tint.opacity * 100)}%, ${ground})`;
   useFocusEffect(
     useCallback(() => {

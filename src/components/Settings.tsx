@@ -1,3 +1,4 @@
+import { usePathname, useRouter } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
 import {
   Platform,
@@ -42,6 +43,13 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const prefs = usePrefs();
   const { me, setMe } = useWorld();
   const studying = me.status === 'focused';
+  const router = useRouter();
+  // The island trial and the old places run side by side: swap between them here.
+  const onIsland = usePathname().startsWith('/island');
+  const swap = () => {
+    setPrefs({ island: !onIsland });
+    router.replace(onIsland ? '/' : '/island');
+  };
 
   const [hard, setHard] = useState(me.hard_mode);
   const flipHard = (value: boolean) => {
@@ -113,6 +121,18 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         </Section>
         <Notifications />
         <EmailBox />
+        <Section title="The island">
+          <Muted>
+            {onIsland
+              ? "You're trying Namaste Focused, a new look. Planting, the market and post are still in the old game."
+              : 'Try Namaste Focused, a new look we are testing. Same account, chips and friends.'}
+          </Muted>
+          <Button
+            title={onIsland ? 'Back to the old game' : 'Try the island'}
+            variant="quiet"
+            onPress={swap}
+          />
+        </Section>
         {studying ? (
           <Muted>You can log out once this session is over.</Muted>
         ) : (

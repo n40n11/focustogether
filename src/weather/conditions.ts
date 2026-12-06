@@ -11,7 +11,7 @@ export type Conditions = {
   label: string;
 };
 
-const PRESETS: Record<string, Weather> = {
+export const PRESETS: Record<string, Weather> = {
   clear: { cloud: 0.05, rain: 0, wind: 0.2, storm: 0, fog: 0 },
   cloudy: { cloud: 0.6, rain: 0, wind: 0.4, storm: 0, fog: 0 },
   windy: { cloud: 0.45, rain: 0, wind: 0.9, storm: 0, fog: 0 },

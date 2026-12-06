@@ -18,6 +18,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run test:iso
       - name: Export the web build
         run: npx expo export --platform web
         env:

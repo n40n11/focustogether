@@ -22,6 +22,32 @@ export type Sfx =
   | 'step' // a footstep on grass
   | 'gravel'; // a footstep on the gravel path
 
+/** Every one-shot, for lists. The type check keeps it in step with `Sfx`. */
+const SFX_LIST: Record<Sfx, string> = {
+  door: 'Walking between places',
+  bell: "Break's over",
+  chime: 'Session complete',
+  chips: 'Chips counted out',
+  coin: 'Something bought',
+  lighter: 'Lighting a cigarette',
+  water: 'Watering can',
+  pluck: 'Planting or harvesting',
+  munch: 'Eating',
+  pop: 'A chat bubble',
+  paper: 'A trade offer',
+  rustle: 'Clearing a withered crop',
+  bin: 'Throwing something away',
+  rift: 'Your two devices pulled you apart',
+  crunch: "Driving into someone's vehicle",
+  car_door: 'Getting into or out of your vehicle',
+  step: 'A footstep on grass',
+  gravel: 'A footstep on the gravel path',
+};
+export const SFX_NAMES = Object.keys(SFX_LIST) as Sfx[];
+export const SFX_NOTES = SFX_LIST;
+
+export const AMBIENCES: Ambience[] = ['carpark', 'office', 'garden', 'indoors', 'quiet'];
+
 /** Footsteps can be someone else's: quieter further off, and to one side. */
 export type SfxOptions = { count?: number; gain?: number; pan?: number };
 

@@ -197,6 +197,31 @@ it): you stop seeing each other, and any offers between you are called off,
 with what was offered handed back. Letters already sent stay. Nobody is told;
 they just drop off each other's board, and either can add the other again.
 
+### The island (a trial beside the places above)
+
+**Namaste Focused** (नमस्कार लक्ष्यम्) is a new look being tried: floating
+islands seen isometrically, in the spirit of Monument Valley. It runs beside
+the places above with the same accounts, chips, friends and sessions. You
+switch to it in settings (or at `/island`), and back at the plinth; each
+device remembers which you used last. It sets pillars 1 and 2 aside while
+it's on trial; whichever version wins keeps its own pillars.
+
+- **Tap to walk.** You tap a tile and walk there. One person to a tile.
+- **No buttons but the session's.** Things in the world do the rest: the door,
+  the noticeboard (friends), the plinth (settings; indoors, the fountain) and
+  the pavilion (the shed).
+- **The arrival island** is dark, stormy and rocky, whatever the weather.
+- **The house** is a stepwell. You sit on a ledge and press Focus. No desks.
+  While a session runs, the house is the only place.
+- **The garden island** is for breaks.
+
+Not in the trial: vehicles and the car park, desk things, planting and the
+rest of the allotment, the market, trades, post, bins, cigarettes, chat and
+keeping your own two devices together. The shed sells seeds only, to plant in
+the old garden. Friends in the old game show up on the island where the
+server says they are. The other way round, island players show in the old
+office and garden by their status, as anyone does.
+
 ## 4. Rules
 
 ### Status
@@ -653,6 +678,7 @@ deployment/               numbered runbooks for setting up and shipping each upd
 | `emails` | player → email, for news; readable only by its owner (0017) |
 | `birthdays` | player → date of birth; readable by nobody, only `under_18` reaches the app (0021) |
 | `invites` | + `session`: the session it asks you to join (0017) |
+| `profiles` | + `seat_col`, `seat_row`, `seat_at`: the island ledge you last took (0022) |
 | `crashes` | driver, owner, vehicle hit, damage, repair cost, open / claimed / waived, who paid what (0017) |
 | `sessions`, `friend_requests` | + `start_pushed_at`, `end_pushed_at`, `break_pushed_at` / `pushed_at`: told once (0015) |
 
@@ -702,6 +728,8 @@ deployment/               numbered runbooks for setting up and shipping each upd
 | `claim_crash(id, claim)` | the owner, while it's open (0017) | me |
 | `bump(speed)` | not studying; driving (0019) | me |
 | `repair_vehicle()`, `buy_insurance()` | not studying; a vehicle (0017) | shop |
+| `take_seat(col, row)` | signed in; nobody you know is on that ledge (0022). The island calls it just before `start_session` | the seat |
+| `get_seats()` | signed in (0022) | who is sitting where, among you and your circle |
 
 Sign-up itself is Supabase Auth's: a trigger on `auth.users` (0003) refuses
 any account without a valid invite in its metadata, then makes the profile,
@@ -843,7 +871,8 @@ Free tiers of EAS Hosting and Supabase comfortably cover a friend group.
 | Arriving | Drive in from the side and park in a free bay (a bike in the rack), or walk in. Either is arriving; you park before you go in. |
 | Crashes | Into friends' parked vehicles only. Both lose health; the owner can claim damages, which the driver pays unless insured. |
 | How does a break end? | An earned break timer (1 min per 5 studied), then a bell and a choice of office or home. |
-| Perspective | Top-front for every place, with no sky: time of day only shows as the scene's changing hues. |
+| Perspective | Top-front for every place, with no sky: time of day only shows as the scene's changing hues. The island trial is isometric, to compare. |
+| The island or the old places? | Both, side by side, until one is chosen. Database changes for the island only add. |
 | Web hosting | EAS Hosting with a static export; Supabase for the backend. |
 | Social model | Pairwise friendships, as in the MVP. Friends of friends at work show see-through, so you can ask them to be friends. |
 | Changing desks | Tap an empty desk between sessions. Your bay follows. |
